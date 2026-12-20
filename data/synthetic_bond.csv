@@ -1,0 +1,2 @@
+bond_id,face_value_thb,coupon_rate_decimal,years,frequency,ytm_decimal
+SYNTH-FIXED-5Y,100000000,0.03,5,1,0.04

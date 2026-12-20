@@ -1,0 +1,21 @@
+test_cashflows (test_bond.BondPricingTests.test_cashflows) ... ok
+test_discount (test_bond.BondPricingTests.test_discount) ... ok
+test_hand_calculation (test_bond.BondPricingTests.test_hand_calculation) ... ok
+test_invalid_face (test_bond.BondPricingTests.test_invalid_face) ... ok
+test_invalid_period (test_bond.BondPricingTests.test_invalid_period) ... ok
+test_invalid_price (test_bond.BondPricingTests.test_invalid_price) ... ok
+test_invalid_yield (test_bond.BondPricingTests.test_invalid_yield) ... ok
+test_par (test_bond.BondPricingTests.test_par) ... ok
+test_per100 (test_bond.BondPricingTests.test_per100) ... ok
+test_premium (test_bond.BondPricingTests.test_premium) ... ok
+test_price_yield_inverse (test_bond.BondPricingTests.test_price_yield_inverse) ... ok
+test_semiannual (test_bond.BondPricingTests.test_semiannual) ... ok
+test_ytm_roundtrip (test_bond.BondPricingTests.test_ytm_roundtrip) ... ok
+test_ytm_semiannual (test_bond.BondPricingTests.test_ytm_semiannual) ... ok
+test_zero_coupon (test_bond.BondPricingTests.test_zero_coupon) ... ok
+test_zero_yield (test_bond.BondPricingTests.test_zero_yield) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.001s
+
+OK
