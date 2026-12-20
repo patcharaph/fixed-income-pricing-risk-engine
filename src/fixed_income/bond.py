@@ -1,4 +1,5 @@
 """Regular fixed-rate bond on a coupon date, using periodic compounded YTM."""
+from collections.abc import Callable
 from dataclasses import dataclass
 from math import exp, fsum, isclose, isfinite, log1p
 
@@ -56,41 +57,50 @@ class Bond:
 
     def yield_to_maturity(self, market_price: float) -> float:
         """Invert a currency price using bisection; returns annual nominal decimal yield."""
-        if not isfinite(market_price) or market_price <= 0:
-            raise ValueError("Market price must be positive and finite.")
-        # All nonnegative cash flows and positive redemption imply decreasing PV with yield.
-        def pv(rate: float) -> float:
-            try:
-                return self.price(rate)
-            except OverflowError:
-                return float("inf")
+        return solve_yield(self.price, market_price, self.frequency)
 
-        lo, hi = -0.5 * self.frequency, 0.1
-        for _ in range(100):
-            if pv(lo) >= market_price:
-                break
-            new_lo = (lo - self.frequency) / 2
-            if new_lo <= -self.frequency or new_lo == lo:
-                raise ValueError("Market price is outside numerical yield range.")
-            lo = new_lo
-        else:
-            raise ValueError("Unable to bracket yield (lower end).")
-        for _ in range(100):
-            if pv(hi) <= market_price:
-                break
-            hi = hi * 2 + 0.1
-        else:
-            raise ValueError("Unable to bracket yield (upper end).")
 
-        for _ in range(200):
-            mid = (lo + hi) / 2
-            v = pv(mid)
-            if isclose(v, market_price, rel_tol=1e-11, abs_tol=0):
-                return mid
-            if mid == lo or mid == hi:
-                break
-            if v > market_price:
-                lo = mid
-            else:
-                hi = mid
-        raise ArithmeticError("Yield solver did not converge to requested price tolerance.")
+def solve_yield(price_fn: Callable[[float], float], market_price: float, frequency: int) -> float:
+    """Bisection for the yield y > -frequency at which price_fn(y) equals market_price.
+
+    price_fn must be strictly decreasing in y (true for nonnegative cash flows
+    with a positive redemption).
+    """
+    if not isfinite(market_price) or market_price <= 0:
+        raise ValueError("Market price must be positive and finite.")
+
+    def pv(rate: float) -> float:
+        try:
+            return price_fn(rate)
+        except OverflowError:
+            return float("inf")
+
+    lo, hi = -0.5 * frequency, 0.1
+    for _ in range(100):
+        if pv(lo) >= market_price:
+            break
+        new_lo = (lo - frequency) / 2
+        if new_lo <= -frequency or new_lo == lo:
+            raise ValueError("Market price is outside numerical yield range.")
+        lo = new_lo
+    else:
+        raise ValueError("Unable to bracket yield (lower end).")
+    for _ in range(100):
+        if pv(hi) <= market_price:
+            break
+        hi = hi * 2 + 0.1
+    else:
+        raise ValueError("Unable to bracket yield (upper end).")
+
+    for _ in range(200):
+        mid = (lo + hi) / 2
+        v = pv(mid)
+        if isclose(v, market_price, rel_tol=1e-11, abs_tol=0):
+            return mid
+        if mid == lo or mid == hi:
+            break
+        if v > market_price:
+            lo = mid
+        else:
+            hi = mid
+    raise ArithmeticError("Yield solver did not converge to requested price tolerance.")

@@ -1,5 +1,5 @@
 from argparse import ArgumentParser
-from src.bond import Bond
+from fixed_income.bond import Bond
 
 parser = ArgumentParser(description="Synthetic fixed-rate bond pricing demo")
 parser.add_argument("--face", type=float, default=100_000_000)

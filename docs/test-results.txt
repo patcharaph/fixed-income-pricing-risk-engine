@@ -1,21 +1,43 @@
-test_cashflows (test_bond.BondPricingTests.test_cashflows) ... ok
-test_discount (test_bond.BondPricingTests.test_discount) ... ok
-test_hand_calculation (test_bond.BondPricingTests.test_hand_calculation) ... ok
-test_invalid_face (test_bond.BondPricingTests.test_invalid_face) ... ok
-test_invalid_period (test_bond.BondPricingTests.test_invalid_period) ... ok
-test_invalid_price (test_bond.BondPricingTests.test_invalid_price) ... ok
-test_invalid_yield (test_bond.BondPricingTests.test_invalid_yield) ... ok
-test_par (test_bond.BondPricingTests.test_par) ... ok
-test_per100 (test_bond.BondPricingTests.test_per100) ... ok
-test_premium (test_bond.BondPricingTests.test_premium) ... ok
-test_price_yield_inverse (test_bond.BondPricingTests.test_price_yield_inverse) ... ok
-test_semiannual (test_bond.BondPricingTests.test_semiannual) ... ok
-test_ytm_roundtrip (test_bond.BondPricingTests.test_ytm_roundtrip) ... ok
-test_ytm_semiannual (test_bond.BondPricingTests.test_ytm_semiannual) ... ok
-test_zero_coupon (test_bond.BondPricingTests.test_zero_coupon) ... ok
-test_zero_yield (test_bond.BondPricingTests.test_zero_yield) ... ok
-
-----------------------------------------------------------------------
-Ran 16 tests in 0.001s
-
-OK
+tests/test_bond.py::BondPricingTests::test_cashflows PASSED              [  2%]
+tests/test_bond.py::BondPricingTests::test_discount PASSED               [  5%]
+tests/test_bond.py::BondPricingTests::test_hand_calculation PASSED       [  8%]
+tests/test_bond.py::BondPricingTests::test_invalid_face PASSED           [ 10%]
+tests/test_bond.py::BondPricingTests::test_invalid_period PASSED         [ 13%]
+tests/test_bond.py::BondPricingTests::test_invalid_price PASSED          [ 16%]
+tests/test_bond.py::BondPricingTests::test_invalid_yield PASSED          [ 18%]
+tests/test_bond.py::BondPricingTests::test_par PASSED                    [ 21%]
+tests/test_bond.py::BondPricingTests::test_per100 PASSED                 [ 24%]
+tests/test_bond.py::BondPricingTests::test_premium PASSED                [ 27%]
+tests/test_bond.py::BondPricingTests::test_price_yield_inverse PASSED    [ 29%]
+tests/test_bond.py::BondPricingTests::test_semiannual PASSED             [ 32%]
+tests/test_bond.py::BondPricingTests::test_ytm_roundtrip 
+tests/test_bond.py::BondPricingTests::test_ytm_roundtrip PASSED          [ 35%]
+tests/test_bond.py::BondPricingTests::test_ytm_semiannual PASSED         [ 37%]
+tests/test_bond.py::BondPricingTests::test_zero_coupon PASSED            [ 40%]
+tests/test_bond.py::BondPricingTests::test_zero_yield PASSED             [ 43%]
+tests/test_dated_bond.py::ScheduleTests::test_add_months PASSED          [ 45%]
+tests/test_dated_bond.py::ScheduleTests::test_cashflows PASSED           [ 48%]
+tests/test_dated_bond.py::ScheduleTests::test_coupon_on_settlement_goes_to_seller PASSED [ 51%]
+tests/test_dated_bond.py::ScheduleTests::test_day_30_not_lost_in_february PASSED [ 54%]
+tests/test_dated_bond.py::ScheduleTests::test_end_of_month_maturity PASSED [ 56%]
+tests/test_dated_bond.py::ScheduleTests::test_prev_and_next PASSED       [ 59%]
+tests/test_dated_bond.py::AccruedInterestTests::test_30_360_rules PASSED [ 62%]
+tests/test_dated_bond.py::AccruedInterestTests::test_hand_values 
+tests/test_dated_bond.py::AccruedInterestTests::test_hand_values PASSED  [ 64%]
+tests/test_dated_bond.py::AccruedInterestTests::test_zero_on_coupon_date 
+tests/test_dated_bond.py::AccruedInterestTests::test_zero_on_coupon_date PASSED [ 67%]
+tests/test_dated_bond.py::PriceTests::test_clean_is_dirty_minus_accrued PASSED [ 70%]
+tests/test_dated_bond.py::PriceTests::test_coupon_date_matches_p0401_bond 
+tests/test_dated_bond.py::PriceTests::test_coupon_date_matches_p0401_bond PASSED [ 72%]
+tests/test_dated_bond.py::PriceTests::test_dirty_drops_by_coupon_clean_does_not PASSED [ 75%]
+tests/test_dated_bond.py::PriceTests::test_dirty_grows_from_last_coupon_date PASSED [ 78%]
+tests/test_dated_bond.py::PriceTests::test_yield_roundtrip_from_clean 
+tests/test_dated_bond.py::PriceTests::test_yield_roundtrip_from_clean PASSED [ 81%]
+tests/test_dated_bond.py::PriceTests::test_zero_coupon_has_no_accrued PASSED [ 83%]
+tests/test_dated_bond.py::ValidationTests::test_bad_clean_price PASSED   [ 86%]
+tests/test_dated_bond.py::ValidationTests::test_bad_frequency PASSED     [ 89%]
+tests/test_dated_bond.py::ValidationTests::test_bad_yield PASSED         [ 91%]
+tests/test_dated_bond.py::ValidationTests::test_settlement_at_or_after_maturity PASSED [ 94%]
+tests/test_dated_bond.py::ValidationTests::test_unknown_day_count PASSED [ 97%]
+tests/test_smoke.py::test_package_imports PASSED                         [100%]
+=================== 37 passed, 37 subtests passed in 0.38s ====================

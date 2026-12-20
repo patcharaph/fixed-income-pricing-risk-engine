@@ -1,5 +1,5 @@
 import unittest
-from src.bond import Bond
+from fixed_income.bond import Bond
 
 
 class BondPricingTests(unittest.TestCase):
