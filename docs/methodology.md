@@ -77,3 +77,39 @@ Bond: 3% semiannual, maturity 15 Mar 2031, face 100, settlement 21 Dec 2026. P =
 1. Move settlement one day at a time towards the next coupon date and watch accrued interest, dirty and clean price.
 2. Compare accrued interest under the four conventions for a settlement on the 31st of a month.
 3. Price the same bond at a yield equal to its coupon rate between coupon dates. Explain why the clean price is close to, but not exactly, 100 under ACT/ACT-ICMA.
+
+# P04.03 — Zero Curve, Interpolation, Bootstrapping
+
+Code: `src/fixed_income/curve.py`. Demo: `demo_curve.py`. Inputs: `data/synthetic_par_curve.csv`.
+
+## Zero curve
+
+z(t) is the continuously compounded zero rate for time t in years. DF(t) = exp(−z(t) × t).
+Forward rate between t1 and t2: f = (z(t2) t2 − z(t1) t1) / (t2 − t1).
+Price on the curve = sum(CF × DF(t)). This discounts each payment at its own rate, unlike a single YTM. For a `DatedBond`, t = actual days from settlement / 365 and the result is the dirty price.
+
+## Interpolation
+
+| Method | Linear in t between nodes | Forward rate |
+|---|---|---|
+| linear-zero | z(t) | Slopes within an interval, jumps at nodes |
+| log-linear-df | ln DF(t) | Constant within an interval, jumps at nodes |
+
+Before the first node the zero rate is flat. After the last node the curve raises an error rather than extrapolate.
+
+## Bootstrapping
+
+Sort instruments by final payment. For each one, keep the earlier nodes and solve by bisection the zero rate at its maturity so that its price on the curve equals its given dirty price. A par bond has price 100. Payments falling between nodes use the same interpolation as the finished curve, so every input is repriced even when maturities have gaps (e.g. 3y then 5y). Each instrument needs a distinct final payment date.
+
+## Independent checks (in `tests/test_curve.py`)
+
+1. Annual par yields 2%, 2.5%, 3% for 1–3 years: DF1 = 1/1.02; DF2 = (1 − 0.025 DF1)/1.025; DF3 = (1 − 0.03 (DF1 + DF2))/1.03.
+2. 1y and 3y par bonds only, log-linear-df: DF2 = sqrt(DF1 × DF3), so DF3 comes from a quadratic in sqrt(DF3).
+3. A flat 3% semiannual par curve gives z = 2 ln(1.015) at every time.
+4. Every input bond is repriced under both interpolations, including non-par and dated bonds.
+
+## Exercises
+
+1. Run the demo with both interpolations. Explain why the DFs barely differ, then compare forwards at points inside the 7y–10y interval.
+2. Raise only the 5y par yield by 0.10%. Which zero and forward rates change, and why does the 5y–7y forward fall?
+3. Explain why the zero curve lies above the par curve at long maturities when the curve slopes upwards.

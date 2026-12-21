@@ -2,7 +2,7 @@
 
 Independent project P04 — Applied Financial Engineering & Risk Management
 
-**Status:** P04.01–P04.02 working; the full P04 project is not yet complete.
+**Status:** P04.01–P04.03 working; the full P04 project is not yet complete.
 
 ## Run locally (Python 3.10+)
 
@@ -40,22 +40,33 @@ uv run python demo_dated.py --clean-price 95000000
 
 Day counts: `ACT/ACT-ICMA` (default), `ACT/365F`, `ACT/360`, `30/360`.
 
+Bootstrap a zero curve from synthetic par yields and price a bond on it (P04.03):
+
+```powershell
+uv run python demo_curve.py
+uv run python demo_curve.py --interpolation log-linear-df
+uv run python demo_curve.py --coupon 5 --years 8
+```
+
 ## Project structure
 
 - `src/fixed_income/bond.py`: immutable bond inputs, cash flow generator, periodic-YTM price and inverse YTM solver (`solve_yield`).
 - `src/fixed_income/dated_bond.py`: dated coupon schedule, day counts, accrued interest, dirty/clean price and YTM from clean price.
+- `src/fixed_income/curve.py`: zero curve, interpolation, forward rates, curve pricing and bootstrapping.
 - `demo.py`: terminal demo with each cash flow and present value.
 - `demo_dated.py`: terminal demo of accrued interest and clean/dirty price on a settlement date.
+- `demo_curve.py`: terminal demo of the bootstrapped curve and a bond priced on it.
 - `tests/`: automated regression/validation tests.
 - `web/bond-calculator.html`: interactive single-page price/yield calculator (P04.01 model).
 - `docs/methodology.md`: financial assumptions, formulas, independent checking.
 - `data/synthetic_bond.csv`: illustrative synthetic inputs; the demo uses the same values as defaults.
+- `data/synthetic_par_curve.csv`: illustrative synthetic par yields read by `demo_curve.py`.
 
 ## Roadmap
 
 - [x] P04.01: regular fixed-rate bond cash flows, pricing and YTM; starter tests
 - [x] P04.02: dates, settlement, accrued interest and clean/dirty prices; day-count conventions
-- [ ] P04.03: spot/zero curve, interpolation, bootstrapping
+- [x] P04.03: spot/zero curve, interpolation, bootstrapping
 - [ ] P04.04: duration, DV01, convexity, KRD and spread sensitivity
 - [ ] P04.05: portfolio risk, scenarios, dashboard and full validation
 - [ ] Review, GitHub publication and project-gate acceptance
@@ -64,4 +75,4 @@ Day counts: `ACT/ACT-ICMA` (default), `ACT/365F`, `ACT/360`, `30/360`.
 
 All examples are synthetic and contain no TSFC or other confidential data. No live market data is used.
 Bonds are regular and non-callable. Coupon dates roll back from maturity with no business-day adjustment, holiday calendar, odd first/last coupon or ex-coupon period. Settlement is given as a date; there is no T+n rule.
-Yield is annual nominal, compounded at coupon frequency; fractional periods use actual days (street convention). No default, optionality, transaction costs or term-structure discounting yet. The YTM solver is numerical and intended for ordinary bond inputs. Not a production valuation or risk system.
+Yield is annual nominal, compounded at coupon frequency; fractional periods use actual days (street convention). No default, optionality, or transaction costs yet. The zero curve is a single curve with no extrapolation beyond its last node, smoothing or separate credit/liquidity spread. The YTM solver is numerical and intended for ordinary bond inputs. Not a production valuation or risk system.
