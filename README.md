@@ -2,7 +2,7 @@
 
 Independent project P04 — Applied Financial Engineering & Risk Management
 
-**Status:** P04.01–P04.04 working; the full P04 project is not yet complete.
+**Status:** P04.01–P04.05 working and tested; final review and project-gate acceptance are still open.
 
 ## Run locally (Python 3.10+)
 
@@ -55,7 +55,14 @@ uv run python demo_risk.py
 uv run python demo_risk.py --years 8 --yield-pct 3.5
 ```
 
-Or use all four parts in a browser, with charts (no server or install needed):
+Portfolio market value, risk and scenarios (P04.05):
+
+```powershell
+uv run python demo_portfolio.py
+uv run python demo_portfolio.py --settlement 2027-01-29 --interpolation log-linear-df
+```
+
+Or use all five parts in a browser, with charts (no server or install needed):
 
 ```powershell
 start web\bond-calculator.html
@@ -67,15 +74,20 @@ start web\bond-calculator.html
 - `src/fixed_income/dated_bond.py`: dated coupon schedule, day counts, accrued interest, dirty/clean price and YTM from clean price.
 - `src/fixed_income/curve.py`: zero curve, interpolation, forward rates, curve pricing and bootstrapping.
 - `src/fixed_income/risk.py`: yield and curve/spread risk, key rate durations and Z-spread.
+- `src/fixed_income/portfolio.py`: holdings from CSV, aggregated risk, curve and spread scenarios.
 - `demo.py`: terminal demo with each cash flow and present value.
 - `demo_dated.py`: terminal demo of accrued interest and clean/dirty price on a settlement date.
 - `demo_curve.py`: terminal demo of the bootstrapped curve and a bond priced on it.
 - `demo_risk.py`: terminal demo of risk measures, yield shifts and key rates.
+- `demo_portfolio.py`: terminal demo of portfolio risk and scenarios.
+- `validation/quantlib_check.py`: optional benchmark against QuantLib (not a project dependency).
 - `tests/`: automated regression/validation tests.
-- `web/bond-calculator.html`: interactive single-page calculator with tabs for P04.01–P04.04. Its `model` script is a hand-written port of the Python package; change both together.
+- `web/bond-calculator.html`: interactive single-page calculator with tabs for P04.01–P04.05. Its `model` script is a hand-written port of the Python package; change both together. `tests/test_web_parity.py` compares them (needs Node.js, skipped without it).
 - `docs/methodology.md`: financial assumptions, formulas, independent checking.
+- `docs/validation.md`: what was checked, against what, and known limitations.
 - `data/synthetic_bond.csv`: illustrative synthetic inputs; the demo uses the same values as defaults.
-- `data/synthetic_par_curve.csv`: illustrative synthetic par yields read by `demo_curve.py` and `demo_risk.py`.
+- `data/synthetic_par_curve.csv`: illustrative synthetic par yields read by `demo_curve.py`, `demo_risk.py` and `demo_portfolio.py`.
+- `data/synthetic_portfolio.csv`: illustrative synthetic holdings with clean prices.
 
 ## Roadmap
 
@@ -83,7 +95,7 @@ start web\bond-calculator.html
 - [x] P04.02: dates, settlement, accrued interest and clean/dirty prices; day-count conventions
 - [x] P04.03: spot/zero curve, interpolation, bootstrapping
 - [x] P04.04: duration, DV01, convexity, KRD and spread sensitivity
-- [ ] P04.05: portfolio risk, scenarios, dashboard and full validation
+- [x] P04.05: portfolio risk, scenarios, dashboard and full validation
 - [ ] Review, GitHub publication and project-gate acceptance
 
 ## Data and limitations

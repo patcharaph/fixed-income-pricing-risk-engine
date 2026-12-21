@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fixed income calculator</title>
-<meta name="claude:search" content="A calculator for fixed-rate bonds in four tabs. Price from yield or yield from price; accrued interest with clean and dirty price on a settlement date; a zero curve bootstrapped from par yields; and risk: duration, DV01, convexity, key rate durations and Z-spread. Also called a bond pricer, YTM calculator or bond risk calculator.">
+<meta name="claude:search" content="A calculator for fixed-rate bonds in five tabs. Price from yield or yield from price; accrued interest with clean and dirty price on a settlement date; a zero curve bootstrapped from par yields; risk: duration, DV01, convexity, key rate durations and Z-spread; and a portfolio with curve and spread scenarios. Also called a bond pricer, YTM calculator or bond risk calculator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -41,7 +41,7 @@ legend+*{clear:both}
 .presets{display:flex;flex-wrap:wrap;gap:8px}
 .presets button{font:inherit;font-size:14px;min-height:44px;padding:0 12px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:22px;cursor:pointer}
 .panel{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;align-content:start}
-.stale .panel{opacity:.4}
+.stale .panel>:not(.edit){opacity:.4}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;border-top:4px solid var(--ink);padding-top:14px}
 .fig span{display:block;font-size:14px;color:var(--mute)}
 .fig b{display:block;font-size:24px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -68,6 +68,13 @@ th{position:sticky;top:0;background:var(--bg);font-size:14px}
 td.bar{width:32%;min-width:110px}
 .bar i{display:block;height:14px;background:var(--teal)}
 .bar i.red{background:var(--claret)}
+textarea{font:13px/1.6 ui-monospace,Consolas,monospace;width:100%;min-height:190px;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:4px;white-space:pre;overflow:auto;resize:vertical}
+textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.edit{display:grid;gap:10px}
+.edit h2{margin:0}
+.pnl{position:relative;height:14px;border-left:0}
+.pnl::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1px solid var(--mute)}
+.pnl i{position:absolute;top:0}
 tfoot td{font-weight:800;border-bottom:0}
 .note{font-size:14px;color:var(--mute);max-width:80ch}
 @media(max-width:600px){td.bar,th.bar{display:none}th,td{padding:8px 6px}}
@@ -77,12 +84,13 @@ tfoot td{font-weight:800;border-bottom:0}
 <section class="band">
 <div class="wrap">
 <h1>Fixed income calculator</h1>
-<p class="sub">Fixed-rate bonds: price, settlement, zero curve and risk. The bond you enter carries across the tabs. All starting figures are synthetic.</p>
+<p class="sub">Fixed-rate bonds: price, settlement, zero curve, risk and portfolio. The first four tabs share one bond; Portfolio has its own list. All starting figures are synthetic.</p>
 <div class="tabs" role="tablist" aria-label="Calculators">
 <button type="button" role="tab" id="t-price" aria-controls="p-price">Price and yield</button>
 <button type="button" role="tab" id="t-settle" aria-controls="p-settle">Settlement</button>
 <button type="button" role="tab" id="t-curve" aria-controls="p-curve">Zero curve</button>
 <button type="button" role="tab" id="t-risk" aria-controls="p-risk">Risk</button>
+<button type="button" role="tab" id="t-portfolio" aria-controls="p-portfolio">Portfolio</button>
 </div>
 
 <div class="grid" id="main">
@@ -92,13 +100,13 @@ tfoot td{font-weight:800;border-bottom:0}
 <button type="button" id="mYield" aria-pressed="false">Yield from price</button>
 </div>
 <p class="err" id="err" role="alert"></p>
-<label>Face value (THB)<input id="face" type="number" inputmode="decimal" step="any" value="100000000"></label>
-<label>Coupon rate (% a year)<input id="coupon" type="number" inputmode="decimal" step="any" value="3"></label>
-<label>Coupon frequency
+<label data-tabs="price settle curve risk">Face value (THB)<input id="face" type="number" inputmode="decimal" step="any" value="100000000"></label>
+<label data-tabs="price settle curve risk">Coupon rate (% a year)<input id="coupon" type="number" inputmode="decimal" step="any" value="3"></label>
+<label data-tabs="price settle curve risk">Coupon frequency
 <select id="freq"><option value="1">Annual</option><option value="2">Semiannual</option><option value="4">Quarterly</option><option value="12">Monthly</option></select>
 </label>
 <label data-tabs="price curve risk">Years to maturity<input id="years" type="number" inputmode="decimal" step="any" value="5"></label>
-<label data-tabs="settle">Settlement date<input id="settleDate" type="date" value="2026-12-21"></label>
+<label data-tabs="settle portfolio">Settlement date<input id="settleDate" type="date" value="2026-12-21"></label>
 <label data-tabs="settle">Maturity date<input id="maturity" type="date" value="2031-03-15"></label>
 <label data-tabs="settle">Accrued interest day count
 <select id="dc"><option>ACT/ACT-ICMA</option><option>ACT/365F</option><option>ACT/360</option><option>30/360</option></select>
@@ -110,7 +118,13 @@ tfoot td{font-weight:800;border-bottom:0}
 <button type="button" data-p="100,3,5,2,4">Semiannual per 100</button>
 <button type="button" data-p="100,0,10,1,4">10y zero coupon</button>
 </div>
-<fieldset data-tabs="curve risk">
+<fieldset data-tabs="portfolio">
+<legend>Your scenario (bp)</legend>
+<label>Zero rates at 0.5 years<input id="scShort" type="number" inputmode="decimal" step="25" value="50"></label>
+<label>Zero rates at 10 years<input id="scLong" type="number" inputmode="decimal" step="25" value="100"></label>
+<label>Z-spreads<input id="scSpread" type="number" inputmode="decimal" step="25" value="25"></label>
+</fieldset>
+<fieldset data-tabs="curve risk portfolio">
 <legend>Par yields (%, semiannual)</legend>
 <div class="pars" id="pars"></div>
 <label>Interpolation
@@ -214,15 +228,61 @@ tfoot td{font-weight:800;border-bottom:0}
 </div>
 <p class="note">Cash flows are fixed, so a parallel move in the zero curve and a move in the Z-spread have the same effect. The two columns differ because yield compounds at the coupon frequency and the curve compounds continuously.</p>
 </div>
+
+<div class="panel" id="p-portfolio" role="tabpanel" aria-labelledby="t-portfolio">
+<div class="figs">
+<div class="fig key"><span>Market value (THB)</span><b id="fValue">–</b></div>
+<div class="fig"><span>DV01 (THB)</span><b id="fDv01">–</b></div>
+<div class="fig"><span>Worst scenario (THB)</span><b id="fWorst">–</b><em class="tag" id="fWorstName"></em></div>
+<div class="fig"><span>Effective duration</span><b id="fDur">–</b></div>
+<div class="fig"><span>Convexity</span><b id="fCvx">–</b></div>
+<div class="fig"><span>Bonds</span><b id="fN">–</b></div>
+</div>
+<div><h2>Scenarios</h2>
+<div class="scroll"><table class="left">
+<thead><tr><th>Scenario</th><th>Gain or loss (THB)</th><th>% of value</th><th>Estimate</th><th class="bar" style="text-align:center">Loss or gain</th></tr></thead>
+<tbody id="fScen"></tbody>
+</table></div>
+<p class="cap">Gain or loss reprices every payment. The estimate uses key rate durations and convexity only. Steepener and flattener move the two ends of the curve by 50 bp in opposite directions.</p></div>
+<div><h2>Where the rate risk sits</h2>
+<div class="chart" id="cPort" aria-label="Portfolio key rate DV01 by curve node"></div>
+<p class="cap">Key rate DV01 in THB: the fall in value when one zero-curve node rises 1 bp.</p></div>
+<div><h2>Holdings</h2>
+<div class="scroll"><table class="left">
+<thead><tr><th>Bond</th><th>Market value</th><th>Weight</th><th>Z-spread bp</th><th>Duration</th><th>DV01</th><th>DV01 share</th></tr></thead>
+<tbody id="fRows"></tbody>
+<tfoot id="fTot"></tfoot>
+</table></div></div>
+<div><h2>Gain or loss by bond (THB)</h2>
+<div class="scroll"><table class="left">
+<thead id="fMatHead"></thead>
+<tbody id="fMat"></tbody>
+</table></div></div>
+<div class="edit">
+<h2>Edit holdings</h2>
+<label for="holdings">One bond per line, in the same columns as data/synthetic_portfolio.csv</label>
+<textarea id="holdings" spellcheck="false" wrap="off">bond_id,face_value_thb,coupon_rate_decimal,maturity,frequency,day_count,clean_price_per_100
+SYNTH-GOV-27,50000000,0.0200,2027-09-15,2,ACT/365F,99.95
+SYNTH-GOV-29,80000000,0.0235,2029-12-17,2,ACT/365F,99.40
+SYNTH-GOV-33,60000000,0.0310,2033-06-17,2,ACT/365F,100.40
+SYNTH-CORP-28,40000000,0.0340,2028-08-20,2,ACT/365F,101.10
+SYNTH-CORP-31,50000000,0.0385,2031-11-10,2,ACT/365F,102.30
+SYNTH-CORP-35,30000000,0.0440,2035-05-25,1,30/360,104.00</textarea>
+<p class="err" id="fErr"></p>
+<div class="presets"><button type="button" id="holdingsReset">Restore sample holdings</button></div>
+</div>
+<p class="note">Market value is clean price plus accrued interest. Each bond keeps its own Z-spread, which moves only when the scenario moves it. Moves are instant: no carry, roll-down, default or trading cost. Long positions only, and every bond must mature within 10 years.</p>
+</div>
+</div>
 </div>
 </div>
 </div>
 </section>
 
 <script id="model">
-// Port of src/fixed_income: bond.py, dated_bond.py, curve.py, risk.py. No DOM access here.
+// Port of src/fixed_income: bond.py, dated_bond.py, curve.py, risk.py, portfolio.py. No DOM access here.
 const FI = (() => {
-  const DAY = 864e5, BP = 1e-4;
+  const DAY = 864e5, BP = 1e-4, DAY_COUNTS = ['ACT/ACT-ICMA', 'ACT/365F', 'ACT/360', '30/360'];
   const sum = xs => xs.reduce((s, x) => s + x, 0);
 
   function checkTerms(face, rate) {
@@ -300,7 +360,8 @@ const FI = (() => {
       const flows = next.map((d, k) => [(k + w) / freq, coupon + (d === maturity ? face : 0)]);
       const accrued = dc === 'ACT/ACT-ICMA' ? coupon * days / period
         : face * rate * (dc === 'ACT/365F' ? days / 365 : dc === 'ACT/360' ? days / 360 : days30(prev, s) / 360);
-      return {prev, next, days, period, flows, accrued};
+      const dated = next.map((d, k) => [(d - s) / 365, flows[k][1]]); // times for the zero curve
+      return {prev, next, days, period, flows, dated, accrued};
     }
     return {face, freq, at};
   }
@@ -357,7 +418,48 @@ const FI = (() => {
   }
   const zSpread = (flows, curve, p) => solve(s => curve.shift(s).pv(flows), p, 1);
 
-  return {bond, price, solve, parseDate, isoDate, datedBond, zeroCurve, bootstrap, yieldRisk, curveRisk, keyRates, zSpread};
+  const COLUMNS = 'bond_id,face_value_thb,coupon_rate_decimal,maturity,frequency,day_count,clean_price_per_100';
+  function readPortfolio(text, settlement) {
+    const lines = text.split(/\r?\n/).map(x => x.trim()).filter(x => x && x.replace(/\s/g, '') !== COLUMNS);
+    if (!lines.length) throw Error('Portfolio is empty.');
+    return lines.map((line, i) => {
+      const q = line.split(',').map(x => x.trim()), [name, f, c, maturity, fr, dc, clean] = q;
+      try {
+        if (q.length !== 7 || q.some(x => x === '')) throw Error('Needs 7 values separated by commas.');
+        if (![f, c, clean].every(x => Number.isFinite(+x))) throw Error('Face, coupon and price must be numbers.');
+        if (![1, 2, 4, 12].includes(+fr)) throw Error('Frequency must be 1, 2, 4 or 12.');
+        if (!DAY_COUNTS.includes(dc)) throw Error(`Day count must be one of ${DAY_COUNTS.join(', ')}.`);
+        const at = datedBond(+f, +c, parseDate(maturity), +fr, dc).at(settlement);
+        return {name, flows: at.dated, price: +clean * +f / 100 + at.accrued};
+      } catch (e) { throw Error(`Holding ${i + 1}: ${e.message}`); }
+    });
+  }
+  function holdingRisk(h, curve) {
+    try {
+      const spread = zSpread(h.flows, curve, h.price);
+      return {...h, spread, risk: curveRisk(h.flows, curve, spread), keyRates: keyRates(h.flows, curve, spread)};
+    } catch (e) { throw Error(`${h.name}: ${e.message}`); }
+  }
+  function portfolioRisk(hs) {
+    const value = sum(hs.map(h => h.risk.price)), w = f => sum(hs.map(h => h.risk.price * f(h))) / value;
+    return {risk: risk(value, w(h => h.risk.macaulay), w(h => h.risk.duration), w(h => h.risk.convexity)),
+      keyRates: hs[0].keyRates.map(([t], i) => [t, w(h => h.keyRates[i][1])])};
+  }
+  // [name, shift at first node, shift at last node, spread shift], in decimals.
+  const SCENARIOS = [['Rates +100 bp', 0.01, 0.01, 0], ['Rates -100 bp', -0.01, -0.01, 0], ['Steepener', -0.005, 0.005, 0],
+    ['Flattener', 0.005, -0.005, 0], ['Spreads +100 bp', 0, 0, 0.01], ['Rates and spreads +100 bp', 0.01, 0.01, 0.01]];
+  const shifts = ([, a, b], times) => times.map(t => a + (b - a) * (t - times[0]) / (times[times.length - 1] - times[0]));
+  function scenarioPnl(h, curve, sc) {
+    const mv = shifts(sc, curve.times);
+    return curve.withZeros(curve.zeros.map((z, i) => z + mv[i])).shift(h.spread + sc[3]).pv(h.flows) - h.price;
+  }
+  function scenarioEstimate(h, sc) {
+    const mv = shifts(sc, h.keyRates.map(k => k[0]));
+    return h.risk.change(sum(h.keyRates.map(([, d], i) => d * mv[i])) / h.risk.duration + sc[3]);
+  }
+
+  return {readPortfolio, holdingRisk, portfolioRisk, SCENARIOS, scenarioPnl, scenarioEstimate,
+    bond, price, solve, parseDate, isoDate, datedBond, zeroCurve, bootstrap, yieldRisk, curveRisk, keyRates, zSpread};
 })();
 </script>
 <script>
@@ -365,9 +467,10 @@ const FI = (() => {
 const $ = id => document.getElementById(id);
 const nf = (x, d = 2) => (+x.toFixed(d) || 0).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
 const pct = (x, d = 4) => nf(100 * x, d) + '%';
+const esc = x => x.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const signed = (x, d = 0) => (x > 0 ? '+' : '') + nf(x, d);
 const TENORS = [0.5, 1, 2, 3, 5, 7, 10], PAR = [2, 2.1, 2.3, 2.5, 2.8, 3, 3.2];
-const TABS = ['price', 'settle', 'curve', 'risk'];
+const TABS = ['price', 'settle', 'curve', 'risk', 'portfolio'];
 let mode = 'price', tab = 'price', solved = null;
 
 $('pars').innerHTML = TENORS.map((t, i) =>
@@ -605,15 +708,44 @@ const render = {
       $('rZ').textContent = '–';
     }
   },
+
+  portfolio() {
+    const {curve} = readCurve(), hs = FI.readPortfolio($('holdings').value, FI.parseDate($('settleDate').value)).map(h => FI.holdingRisk(h, curve));
+    const {risk: t, keyRates} = FI.portfolioRisk(hs);
+    const own = ['Your scenario', num('scShort', 'the 0.5y shift') / 1e4, num('scLong', 'the 10y shift') / 1e4, num('scSpread', 'the spread shift') / 1e4];
+    const scen = [own, ...FI.SCENARIOS].map(sc => {
+      const by = hs.map(h => FI.scenarioPnl(h, curve, sc));
+      return {name: sc[0], by, pnl: by.reduce((a, b) => a + b, 0), est: hs.reduce((a, h) => a + FI.scenarioEstimate(h, sc), 0)};
+    });
+    const worst = scen.reduce((a, b) => b.pnl < a.pnl ? b : a), top = Math.max(...scen.map(x => Math.abs(x.pnl))) || 1;
+    $('fValue').textContent = nf(t.price, 0);
+    $('fDv01').textContent = nf(t.dv01, 0);
+    $('fWorst').textContent = signed(worst.pnl);
+    $('fWorstName').textContent = worst.name;
+    $('fDur').textContent = nf(t.duration, 4);
+    $('fCvx').textContent = nf(t.convexity, 4);
+    $('fN').textContent = hs.length;
+    $('fScen').innerHTML = scen.map(x => { const w = 50 * Math.abs(x.pnl) / top;
+      return `<tr><td>${x.name}</td><td>${signed(x.pnl)}</td><td>${signed(100 * x.pnl / t.price, 2)}%</td><td>${signed(x.est)}</td>` +
+        `<td class="bar"><div class="pnl"><i class="${x.pnl < 0 ? 'red' : ''}" style="width:${w}%;left:${x.pnl < 0 ? 50 - w : 50}%"></i></div></td></tr>`; }).join('');
+    const row = (name, r, spread) => `<tr><td>${name}</td><td>${nf(r.price, 0)}</td><td>${nf(100 * r.price / t.price, 1)}%</td><td>${spread}</td>` +
+      `<td>${nf(r.duration, 4)}</td><td>${nf(r.dv01, 0)}</td><td>${nf(100 * r.dv01 / t.dv01, 1)}%</td></tr>`;
+    $('fRows').innerHTML = hs.map(h => row(esc(h.name), h.risk, nf(1e4 * h.spread, 1))).join('');
+    $('fTot').innerHTML = row('Total', t, '');
+    $('fMatHead').innerHTML = `<tr><th>Bond</th>${scen.map(x => `<th>${x.name}</th>`).join('')}</tr>`;
+    $('fMat').innerHTML = hs.map((h, i) => `<tr><td>${esc(h.name)}</td>${scen.map(x => `<td>${signed(x.by[i])}</td>`).join('')}</tr>`).join('');
+    plot('cPort', {bars: keyRates.map(([n, d]) => { const v = d * t.price * 1e-4;
+      return {x: n + 'y', y: v, label: nf(v, 0), tip: `<p>${n}y node</p><div><b>${nf(v, 0)}</b>THB per bp</div><div><b>${nf(100 * v / t.dv01, 1)}%</b>of DV01</div>`}; })});
+  },
 };
 
 function run() {
   try {
     render[tab]();
-    $('err').textContent = '';
+    $('err').textContent = $('fErr').textContent = '';
     $('main').classList.remove('stale');
   } catch (e) {
-    $('err').textContent = e.message;
+    $('err').textContent = $('fErr').textContent = e.message;
     $('main').classList.add('stale');
   }
 }
@@ -647,6 +779,8 @@ TABS.forEach((t, i) => {
 $('mPrice').addEventListener('click', () => setMode('price'));
 $('mYield').addEventListener('click', () => setMode('yield'));
 $('f').addEventListener('input', run);
+$('holdings').addEventListener('input', run);
+$('holdingsReset').addEventListener('click', () => { $('holdings').value = $('holdings').defaultValue; run(); });
 $('f').addEventListener('submit', e => e.preventDefault());
 document.querySelectorAll('[data-p]').forEach(btn => btn.addEventListener('click', () => {
   ['face', 'coupon', 'years', 'freq', 'ytm'].forEach((id, i) => { $(id).value = btn.dataset.p.split(',')[i]; });

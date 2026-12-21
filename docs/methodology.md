@@ -155,3 +155,29 @@ Move one zero-curve node by ±1 bp, keep the other nodes and the Z-spread fixed,
 1. Compare a 5y zero coupon with a 5y 3% bond. Which has the higher duration, and why?
 2. Shift yield by ±200 bp. Why is the duration-only estimate too low in both directions?
 3. Price an 8y bond. How does its key rate exposure split between the 7y and 10y nodes?
+
+# P04.05 — Portfolio Risk and Scenarios
+
+Code: `src/fixed_income/portfolio.py`. Demo: `demo_portfolio.py`. Inputs: `data/synthetic_portfolio.csv`.
+
+## Valuation
+
+Each bond is quoted at a clean price per 100. Market value V_j = clean price + accrued interest on the settlement date. Each bond's Z-spread is solved so that the zero curve reproduces V_j, which separates curve moves from spread moves.
+
+## Aggregation
+
+Market value and DV01 add up across bonds. Portfolio duration, convexity and key rate durations are averages weighted by market value, so portfolio DV01 = duration × total value × 0.0001. These are durations to the zero curve (continuous rates), not to each bond's own yield.
+
+## Scenarios
+
+A scenario moves zero rates by `short` at the first node (0.5y) and `long` at the last (10y), linearly in time between, and moves every Z-spread by `spread`. Moves are instant. Gain or loss = value at the moved curve and spread − V_j.
+
+The estimate for one bond is V × (−D e + C e²/2), with e = sum(KRD_i × shift_i) / D + spread move. It is a true second-order expansion for parallel moves. For twists the convexity term is an approximation.
+
+"Rates +100 bp" and "Spreads +100 bp" give the same total because cash flows are fixed and every spread moves equally.
+
+## Exercises
+
+1. The steepener barely changes total value. Use the gain or loss by bond to explain why, and say what risk the single DV01 number hides.
+2. Which bond has the largest DV01 share, and why is it not the one with the largest market value?
+3. Build a scenario on the page that loses more than "Rates and spreads +100 bp". Is it plausible?
