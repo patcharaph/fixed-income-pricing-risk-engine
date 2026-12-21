@@ -113,3 +113,45 @@ Sort instruments by final payment. For each one, keep the earlier nodes and solv
 1. Run the demo with both interpolations. Explain why the DFs barely differ, then compare forwards at points inside the 7y–10y interval.
 2. Raise only the 5y par yield by 0.10%. Which zero and forward rates change, and why does the 5y–7y forward fall?
 3. Explain why the zero curve lies above the par curve at long maturities when the curve slopes upwards.
+
+# P04.04 — Duration, DV01, Convexity, Key Rates, Spread
+
+Code: `src/fixed_income/risk.py`. Demo: `demo_risk.py`. All measures assume fixed cash flows.
+
+## Risk to yield
+
+With PV_k = CF_k / (1 + y/m)^(m t_k) and P = sum(PV_k):
+
+| Measure | Formula |
+|---|---|
+| Macaulay duration | sum(t × PV) / P |
+| Modified duration D | Macaulay / (1 + y/m) = −(dP/dy) / P |
+| DV01 | D × P × 0.0001, the fall in price for a 1 bp rise |
+| Convexity C | sum(t (t + 1/m) PV) / P / (1 + y/m)^2 = (d²P/dy²) / P |
+
+Estimated price change for a yield shift s: P × (−D s + C s²/2). For a `DatedBond`, P is the dirty price and t counts coupon periods as in P04.02 (`street_flows`).
+
+## Risk to the zero curve and spread
+
+The Z-spread s is the constant, continuously compounded spread for which sum(CF × exp(−(z(t) + s) t)) equals the dirty price; it is solved by bisection. At that spread, effective duration = sum(t × PV) / P and convexity = sum(t² × PV) / P. A parallel curve shift and a spread change enter the price identically, so spread duration and spread DV01 are the same numbers.
+
+Effective duration is larger than modified duration at positive yields because its rate is continuously compounded; there is no division by (1 + y/m).
+
+## Key rate durations
+
+Move one zero-curve node by ±1 bp, keep the other nodes and the Z-spread fixed, and reprice: KRD_i = (P(−1 bp) − P(+1 bp)) / (2 × 0.0001 × P). Payments between nodes respond through the curve's interpolation. The KRDs sum to the effective duration. The bumps are to zero rates, not to the par yields used in bootstrapping, so these are not hedge ratios in par bonds.
+
+## Independent checks (in `tests/test_risk.py`)
+
+1. Zero-coupon 5y at 4% annual: Macaulay 5, modified 5/1.04, convexity 30/1.04².
+2. Par bond: modified duration = (1 − (1 + y)^(−n)) / y.
+3. Durations and convexities match finite-difference repricing, to yield and to the curve.
+4. A dated bond's Macaulay duration is the last-coupon-date value minus the elapsed time (97/181 of a half year).
+5. A 6y zero coupon loads 3.0 on each of the 5y and 7y nodes under linear zero rates.
+6. KRDs sum to effective duration; price → Z-spread → price round trip.
+
+## Exercises
+
+1. Compare a 5y zero coupon with a 5y 3% bond. Which has the higher duration, and why?
+2. Shift yield by ±200 bp. Why is the duration-only estimate too low in both directions?
+3. Price an 8y bond. How does its key rate exposure split between the 7y and 10y nodes?
