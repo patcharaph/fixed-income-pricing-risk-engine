@@ -81,6 +81,7 @@ start web\bond-calculator.html
 - `demo_risk.py`: terminal demo of risk measures, yield shifts and key rates.
 - `demo_portfolio.py`: terminal demo of portfolio risk and scenarios.
 - `validation/quantlib_check.py`: optional benchmark against QuantLib (not a project dependency).
+- `validation/bond_check.xlsx`: Excel recalculation with live formulas, compared with Python; built by `validation/build_bond_check.py`.
 - `tests/`: automated regression/validation tests.
 - `web/bond-calculator.html`: interactive single-page calculator with tabs for P04.01–P04.05. Its `model` script is a hand-written port of the Python package; change both together. `tests/test_web_parity.py` compares them (needs Node.js, skipped without it).
 - `docs/methodology.md`: financial assumptions, formulas, independent checking.

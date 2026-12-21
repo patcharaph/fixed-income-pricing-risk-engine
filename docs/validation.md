@@ -36,6 +36,14 @@ Curve DV01                              8.13e-09  log-linear-df SYNTH-CORP-35
 
 Not covered by QuantLib: the bootstrap solver itself, key rate durations and portfolio scenarios. These rest on the unit tests above. The curve comparison uses node times rounded to whole days.
 
+## Excel check
+
+`validation/bond_check.xlsx` recalculates price, YTM, accrued interest, clean/dirty price, duration, DV01, convexity, portfolio value and scenarios with live formulas. On the sample inputs all 30 checks match: 22 against Python and 8 against Excel's own functions (`PV`, `PRICE`, `YIELD`, `DURATION`, `MDURATION`) or a repricing test.
+
+The zero rates and Z-spreads are pasted from Python, because Excel has no function that solves them. The workbook proves them by repricing every par bond to 100 and every holding to its market value. It uses linear zero rates only and does not cover key rate durations. The Python column stays at the sample values, so it shows "Differs" after an input changes.
+
+Rebuild after a change to the package or sample data: `uv run --with openpyxl python validation/build_bond_check.py`, then open and save the file in Excel.
+
 ## Known limitations
 
 - No holiday calendar, business-day adjustment, T+n settlement, odd coupons or ex-coupon period.
