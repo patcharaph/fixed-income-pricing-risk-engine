@@ -46,7 +46,7 @@ legend+*{clear:both}
 .presets{display:flex;flex-wrap:wrap;gap:8px}
 .presets button{font:inherit;font-size:14px;min-height:44px;padding:0 12px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:22px;cursor:pointer}
 .panel{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;align-content:start}
-.stale .panel:not(#cHistory)>:not(.edit){opacity:.4}
+.stale .panel:not(#cHistory)>:not(.edit,.help){opacity:.4}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;border-top:4px solid var(--accent);padding-top:14px}
 .fig span{display:block;font-size:14px;color:var(--mute)}
 .fig b{display:block;font-size:24px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -81,6 +81,15 @@ textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .pnl::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1px solid var(--mute)}
 .pnl i{position:absolute;top:0}
 tfoot td{font-weight:800;border-bottom:0}
+.help{display:grid;gap:8px;max-width:80ch}
+.help summary{cursor:pointer;font-weight:600;color:var(--accent);min-height:32px}
+.help summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.help dl{margin:6px 0 0;display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr);gap:8px 18px;font-size:15px}
+.help dt{font-weight:600}
+.help dd{margin:0;color:var(--mute)}
+.desc{font-size:15px;color:var(--mute);max-width:80ch;margin:0 0 12px}
+.panel>.desc{margin-bottom:-18px}
+@media(max-width:600px){.help dl{grid-template-columns:minmax(0,1fr);gap:2px}.help dd{margin-bottom:8px}}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:end}
 .sub2{display:grid;grid-template-columns:1fr 1fr;border-bottom:2px solid var(--rule)}
 .sub2 button{font:inherit;font-weight:600;min-height:44px;padding:0;border:0;border-bottom:4px solid transparent;margin-bottom:-2px;background:transparent;color:var(--mute);cursor:pointer}
@@ -130,6 +139,22 @@ tfoot td{font-weight:800;border-bottom:0}
 </form>
 <div>
 <div class="panel" id="cResult" role="tabpanel" aria-labelledby="cTabCalc">
+<div class="help" lang="th">
+<p>คำนวณราคา ผลตอบแทน และยอดเงินที่ต้องชำระของ bond หนึ่งตัว ใส่ yield เพื่อหาราคา หรือใส่ราคาเพื่อหา yield</p>
+<details><summary>ความหมายของแต่ละช่อง</summary>
+<dl>
+<dt>Settlement date</dt><dd>วันส่งมอบ bond และชำระเงินจริง ใช้เป็นวันคิดราคาและดอกเบี้ยค้างรับ</dd>
+<dt>Trade date / ref. date</dt><dd>วันที่ตกลงซื้อขาย ใช้ตั้งวันชำระเงินให้เท่านั้น ไม่มีผลต่อราคาโดยตรง</dd>
+<dt>Type of yield</dt><dd>YTM คิดถึงวันครบกำหนด ส่วน Yield to call/put คิดถึงวันที่ไถ่ถอนก่อนกำหนดที่เลือกไว้</dd>
+<dt>Clean price</dt><dd>ราคาที่ไม่รวมดอกเบี้ยค้างรับ เป็น % ของมูลค่าหน้าตั๋ว</dd>
+<dt>Accrued interest</dt><dd>ดอกเบี้ยที่สะสมตั้งแต่วันจ่าย coupon ล่าสุด ผู้ซื้อจ่ายคืนให้ผู้ขาย</dd>
+<dt>Dirty price</dt><dd>Clean price บวกดอกเบี้ยค้างรับ คือราคาที่จ่ายจริง</dd>
+<dt>Settlement amount</dt><dd>ยอดเงินที่จ่ายจริง = Dirty price × มูลค่าหน้าตั๋วรวม (จำนวนหน่วย × 1,000 บาท)</dd>
+<dt>Modified duration</dt><dd>ถ้า yield ขึ้น 1% ราคาจะลดลงประมาณกี่ %</dd>
+<dt>DV01</dt><dd>มูลค่าที่ลดลงเป็นบาทเมื่อ yield ขึ้น 0.01% (1 bp)</dd>
+<dt>Convexity</dt><dd>ความโค้งของราคาเทียบกับ yield ใช้ปรับค่าประมาณจาก duration ให้แม่นขึ้น</dd>
+</dl></details>
+</div>
 <div class="figs">
 <div class="fig key"><span>Settlement amount (THB)</span><b id="cAmt">–</b></div>
 <div class="fig"><span id="cYName">Yield to maturity</span><b id="cY">–</b></div>
@@ -138,8 +163,10 @@ tfoot td{font-weight:800;border-bottom:0}
 <div class="fig"><span>Dirty price (%)</span><b id="cDirty">–</b></div>
 <div class="fig"><span>Modified duration</span><b id="cDur">–</b></div>
 </div>
+<p class="desc" lang="th">เงื่อนไขของ bond ที่เลือก และยอดเงินตามจำนวนหน่วยที่กรอก</p>
 <div class="scroll"><table class="left"><thead><tr><th>Bond details</th><th></th></tr></thead><tbody id="cInfo"></tbody></table></div>
 <div><h2>Payments after settlement (THB)</h2>
+<p class="desc" lang="th">เงินที่จะได้รับแต่ละงวดหลังวันชำระเงิน มูลค่าปัจจุบัน (Present value) ทุกงวดรวมกันเท่ากับ Settlement amount</p>
 <div class="scroll"><table class="left">
 <thead><tr><th>Date</th><th>Cash flow</th><th>Discount factor</th><th>Present value</th></tr></thead>
 <tbody id="cRows"></tbody>
@@ -148,6 +175,7 @@ tfoot td{font-weight:800;border-bottom:0}
 </div>
 <div class="panel" id="cHistory" role="tabpanel" aria-labelledby="cTabHist" hidden>
 <div><h2>Saved calculations</h2>
+<p class="desc" lang="th">รายการที่กด Save to history ไว้ ใหม่สุดอยู่บนสุด ค่าที่เก็บไว้จะไม่เปลี่ยนตามการคำนวณครั้งใหม่</p>
 <div class="scroll"><table class="left">
 <thead><tr><th>Bond</th><th>Trade</th><th>Settlement</th><th>Yield</th><th>Clean %</th><th>Dirty %</th><th>Units</th><th>Amount (THB)</th></tr></thead>
 <tbody id="cHist"></tbody>
@@ -205,14 +233,28 @@ tfoot td{font-weight:800;border-bottom:0}
 
 <div>
 <div class="panel" id="p-price" role="tabpanel" aria-labelledby="t-price">
+<div class="help" lang="th">
+<p>คำนวณราคาแบบพื้นฐาน ณ วันจ่าย coupon พอดี จึงไม่มีดอกเบี้ยค้างรับ เหมาะสำหรับดูว่าราคากับ yield สัมพันธ์กันอย่างไร</p>
+<details><summary>ความหมายของแต่ละช่อง</summary>
+<dl>
+<dt>Face value</dt><dd>มูลค่าหน้าตั๋ว คือเงินต้นที่ได้คืนเมื่อครบกำหนด</dd>
+<dt>Coupon rate</dt><dd>อัตราดอกเบี้ยต่อปีที่ bond จ่าย คิดจากมูลค่าหน้าตั๋ว</dd>
+<dt>Coupon frequency</dt><dd>จำนวนครั้งที่จ่ายดอกเบี้ยต่อปี</dd>
+<dt>Yield to maturity</dt><dd>ผลตอบแทนต่อปีถ้าซื้อที่ราคานี้ ถือจนครบกำหนด และนำ coupon ไปลงทุนต่อได้ในอัตราเดียวกัน</dd>
+<dt>Price per 100</dt><dd>ราคาต่อมูลค่าหน้าตั๋ว 100 ใช้เทียบ bond ที่ขนาดต่างกัน</dd>
+<dt>Premium / Discount</dt><dd>Premium คือราคาสูงกว่าหน้าตั๋ว เกิดเมื่อ coupon สูงกว่า yield ส่วน Discount คือกรณีตรงข้าม</dd>
+</dl></details>
+</div>
 <div class="figs">
 <div class="fig key"><span>Price (THB)</span><b id="oPrice">–</b><em class="tag" id="oTag"></em></div>
 <div class="fig"><span>Price per 100</span><b id="o100">–</b></div>
 <div class="fig"><span>Yield to maturity</span><b id="oYtm">–</b></div>
 </div>
-<div><div class="chart" id="cPrice" aria-label="Price per 100 across yields"></div>
+<div><p class="desc" lang="th">กราฟราคาเทียบกับ yield เมื่อ yield สูงขึ้น ราคาจะลดลง</p>
+<div class="chart" id="cPrice" aria-label="Price per 100 across yields"></div>
 <p class="cap">Price per 100 across yields. The dot is this bond; the dashed line is par.</p></div>
 <div><h2>Cash flows and present values</h2>
+<p class="desc" lang="th">เงินที่ได้รับแต่ละงวดและมูลค่าวันนี้ของเงินนั้น ผลรวมมูลค่าปัจจุบันคือราคา bond</p>
 <div class="scroll"><table>
 <thead><tr><th>#</th><th>Time (years)</th><th>Cash flow</th><th>Discount factor</th><th>Present value</th><th class="bar" style="text-align:left">Share of price</th></tr></thead>
 <tbody id="rows"></tbody>
@@ -222,20 +264,36 @@ tfoot td{font-weight:800;border-bottom:0}
 </div>
 
 <div class="panel" id="p-settle" role="tabpanel" aria-labelledby="t-settle">
+<div class="help" lang="th">
+<p>คำนวณราคาในวันใดก็ได้ระหว่างงวด coupon โดยแยกดอกเบี้ยค้างรับออกจากราคา</p>
+<details><summary>ความหมายของแต่ละช่อง</summary>
+<dl>
+<dt>Settlement date</dt><dd>วันชำระเงินและรับมอบ bond</dd>
+<dt>Maturity date</dt><dd>วันครบกำหนดที่ได้เงินต้นคืน</dd>
+<dt>Accrued interest day count</dt><dd>วิธีนับวันสำหรับดอกเบี้ยค้างรับ เช่น ACT/365F นับวันจริงหารด้วย 365</dd>
+<dt>Clean price</dt><dd>ราคาที่ใช้เสนอซื้อขาย ไม่รวมดอกเบี้ยค้างรับ</dd>
+<dt>Accrued</dt><dd>ดอกเบี้ยที่สะสมตั้งแต่ coupon ล่าสุด</dd>
+<dt>Dirty price</dt><dd>ราคาที่จ่ายจริง = Clean + Accrued</dd>
+<dt>Yield to maturity</dt><dd>ผลตอบแทนต่อปีถ้าซื้อที่ราคานี้ ถือจนครบกำหนด และนำ coupon ไปลงทุนต่อได้ในอัตราเดียวกัน</dd>
+</dl></details>
+</div>
 <div class="figs four">
 <div class="fig key"><span>Clean price (per 100)</span><b id="sClean">–</b></div>
 <div class="fig"><span>Accrued (per 100)</span><b id="sAi">–</b></div>
 <div class="fig"><span>Dirty price (per 100)</span><b id="sDirty">–</b></div>
 <div class="fig"><span>Yield to maturity</span><b id="sYtm">–</b></div>
 </div>
+<p class="desc" lang="th">ยอดเงินจริงตามมูลค่าหน้าตั๋วที่กรอก</p>
 <div class="scroll"><table class="left">
 <thead><tr><th>Amount for this holding</th><th>THB</th></tr></thead>
 <tbody id="sAmt"></tbody>
 </table></div>
 <div><h2>Price as settlement moves forward</h2>
+<p class="desc" lang="th">ถ้าเลื่อนวันชำระเงินออกไปโดย yield คงที่ ราคาจะเปลี่ยนอย่างไร</p>
 <div class="chart" id="cSettle" aria-label="Clean and dirty price per 100 by settlement date"></div>
 <p class="cap" id="sCap"></p></div>
 <div><h2>Payments after settlement</h2>
+<p class="desc" lang="th">เงินงวดที่ผู้ซื้อจะได้รับหลังวันชำระเงิน มูลค่าปัจจุบันรวมกันเท่ากับ Dirty price</p>
 <div class="scroll"><table class="left">
 <thead><tr><th>Date</th><th>Cash flow</th><th>Discount factor</th><th>Present value</th></tr></thead>
 <tbody id="sRows"></tbody>
@@ -244,15 +302,29 @@ tfoot td{font-weight:800;border-bottom:0}
 </div>
 
 <div class="panel" id="p-curve" role="tabpanel" aria-labelledby="t-curve">
+<div class="help" lang="th">
+<p>สร้างเส้นอัตราดอกเบี้ย zero rate จาก par yield ที่กรอก แล้วใช้คิดราคา bond โดยคิดลดเงินแต่ละงวดด้วยอัตราของช่วงเวลานั้นเอง</p>
+<details><summary>ความหมายของแต่ละช่อง</summary>
+<dl>
+<dt>Par yield</dt><dd>อัตรา coupon ที่ทำให้ bond อายุนั้นมีราคาเท่ากับ 100 พอดี</dd>
+<dt>Zero rate</dt><dd>อัตราผลตอบแทนของเงินก้อนเดียวที่จ่าย ณ อายุนั้น ไม่มี coupon ระหว่างทาง</dd>
+<dt>Forward rate</dt><dd>อัตราดอกเบี้ยของช่วงเวลาในอนาคตที่แฝงอยู่ในเส้น zero rate</dd>
+<dt>Discount factor</dt><dd>มูลค่าวันนี้ของเงิน 1 บาทที่จะได้รับในอนาคต</dd>
+<dt>Interpolation</dt><dd>วิธีประมาณอัตราระหว่างอายุที่กรอกไว้</dd>
+<dt>Equivalent yield</dt><dd>yield ค่าเดียวที่ให้ราคาเท่ากับราคาที่คิดจากเส้นนี้</dd>
+</dl></details>
+</div>
 <div class="figs">
 <div class="fig key"><span>Bond price on curve (THB)</span><b id="vPrice">–</b></div>
 <div class="fig"><span>Price per 100</span><b id="v100">–</b></div>
 <div class="fig"><span>Equivalent yield to maturity</span><b id="vYtm">–</b></div>
 </div>
 <div><h2>Zero, forward and par rates</h2>
+<p class="desc" lang="th">เปรียบเทียบอัตราทั้งสามแบบตามอายุ ถ้าเส้น zero ลาดขึ้น เส้น forward จะอยู่เหนือกว่า</p>
 <div class="chart" id="cCurve" aria-label="Zero, forward and par rates by maturity"></div>
 <p class="cap">Zero and forward rates are continuously compounded; each forward covers the 0.1 year ending at that point. Par yields are semiannual.</p></div>
 <div><h2>Curve nodes</h2>
+<p class="desc" lang="th">ค่าที่คำนวณได้ ณ แต่ละอายุที่กรอก par yield ไว้</p>
 <div class="scroll"><table>
 <thead><tr><th>Years</th><th>Par %</th><th>Zero % (cont.)</th><th>Zero % (annual)</th><th>Forward %</th><th>Discount factor</th></tr></thead>
 <tbody id="vRows"></tbody>
@@ -261,6 +333,17 @@ tfoot td{font-weight:800;border-bottom:0}
 </div>
 
 <div class="panel" id="p-risk" role="tabpanel" aria-labelledby="t-risk">
+<div class="help" lang="th">
+<p>วัดว่าราคา bond เปลี่ยนไปเท่าไรเมื่ออัตราดอกเบี้ยหรือ spread เปลี่ยน</p>
+<details><summary>ความหมายของแต่ละช่อง</summary>
+<dl>
+<dt>DV01</dt><dd>มูลค่าที่ลดลงเป็นบาทเมื่ออัตราขึ้น 0.01% (1 bp)</dd>
+<dt>Modified duration</dt><dd>ถ้า yield ขึ้น 1% ราคาจะลดลงประมาณกี่ %</dd>
+<dt>Convexity</dt><dd>ความโค้งของราคา ยิ่งสูง ราคายิ่งขึ้นมากกว่าลงเมื่อ yield เปลี่ยนเท่ากัน</dd>
+<dt>Yield to maturity</dt><dd>ผลตอบแทนต่อปีถ้าซื้อที่ราคานี้ ถือจนครบกำหนด และนำ coupon ไปลงทุนต่อได้ในอัตราเดียวกัน</dd>
+<dt>Z-spread over curve</dt><dd>ส่วนต่างคงที่ที่ต้องบวกเข้าทุกจุดของเส้น zero rate เพื่อให้ได้ราคานี้ สะท้อนเครดิต สภาพคล่อง และปัจจัยอื่นรวมกัน</dd>
+</dl></details>
+</div>
 <div class="figs">
 <div class="fig key"><span>DV01 (THB)</span><b id="rDv01">–</b></div>
 <div class="fig"><span>Modified duration</span><b id="rDur">–</b></div>
@@ -270,8 +353,10 @@ tfoot td{font-weight:800;border-bottom:0}
 <div class="fig"><span>Z-spread over curve</span><b id="rZ">–</b></div>
 </div>
 <div><h2>Price when yield moves</h2>
+<p class="desc" lang="th">เทียบราคาที่คำนวณใหม่ทั้งหมดกับค่าประมาณจาก duration และ convexity ยิ่ง yield เปลี่ยนมาก ค่าประมาณยิ่งคลาดเคลื่อน</p>
 <div class="chart" id="cRisk" aria-label="Price per 100 across yields: full reprice against duration and convexity estimates"></div>
 <p class="cap">Price per 100. Duration alone understates the price for a move in either direction; convexity closes most of the gap.</p></div>
+<p class="desc" lang="th">กำไรหรือขาดทุนเป็นบาทเมื่อ yield เปลี่ยนตามจำนวน bp ในช่องแรก</p>
 <div class="scroll"><table class="left">
 <thead><tr><th>Yield change</th><th>Full reprice (THB)</th><th>Duration only</th><th>With convexity</th></tr></thead>
 <tbody id="rShock"></tbody>
@@ -279,6 +364,7 @@ tfoot td{font-weight:800;border-bottom:0}
 <p class="err" id="rErr"></p>
 <div id="rCurve" class="panel">
 <div><h2>Key rate durations</h2>
+<p class="desc" lang="th">แยกความเสี่ยงว่ามาจากอัตราดอกเบี้ยช่วงอายุใด แท่งสูงสุดคือช่วงที่กระทบราคามากที่สุด</p>
 <div class="chart" id="cKrd" aria-label="Key rate duration by curve node"></div>
 <p class="cap">Sensitivity to moving one zero-curve node at a time, with the Z-spread held constant.</p></div>
 <div class="scroll"><table>
@@ -286,6 +372,7 @@ tfoot td{font-weight:800;border-bottom:0}
 <tbody id="rKrd"></tbody>
 <tfoot id="rKrdTot"></tfoot>
 </table></div>
+<p class="desc" lang="th">เทียบความเสี่ยงสองแบบ คือเมื่อ yield ของ bond เปลี่ยน กับเมื่อเส้น zero rate หรือ spread เปลี่ยน</p>
 <div class="scroll"><table class="left">
 <thead><tr><th>Measure</th><th>To yield</th><th>To curve or spread</th></tr></thead>
 <tbody id="rCmp"></tbody>
@@ -295,6 +382,18 @@ tfoot td{font-weight:800;border-bottom:0}
 </div>
 
 <div class="panel" id="p-portfolio" role="tabpanel" aria-labelledby="t-portfolio">
+<div class="help" lang="th">
+<p>รวมมูลค่าและความเสี่ยงของ bond ทุกตัวในพอร์ต และจำลองกำไรขาดทุนเมื่อตลาดเปลี่ยนทันที</p>
+<details><summary>ความหมายของแต่ละช่อง</summary>
+<dl>
+<dt>Your scenario</dt><dd>กำหนดเองว่าอัตราอายุ 0.5 ปี, 10 ปี และ spread เปลี่ยนกี่ bp (100 bp = 1%) อายุระหว่างกลางไล่ตามเส้นตรง</dd>
+<dt>Market value</dt><dd>มูลค่าตลาดรวม นับดอกเบี้ยค้างรับแล้ว</dd>
+<dt>DV01</dt><dd>มูลค่าพอร์ตที่ลดลงเมื่อเส้นอัตราดอกเบี้ยขึ้นพร้อมกัน 1 bp</dd>
+<dt>Worst scenario</dt><dd>กรณีที่ให้ผลแย่ที่สุดในตาราง Scenarios ไม่ใช่ผลขาดทุนสูงสุดที่เป็นไปได้</dd>
+<dt>Effective duration</dt><dd>ถ้าเส้นอัตราดอกเบี้ยขึ้น 1% มูลค่าพอร์ตจะลดลงประมาณกี่ %</dd>
+<dt>Convexity</dt><dd>ความโค้งของมูลค่าพอร์ต ใช้ปรับค่าประมาณจาก duration</dd>
+</dl></details>
+</div>
 <div class="figs">
 <div class="fig key"><span>Market value (THB)</span><b id="fValue">–</b></div>
 <div class="fig"><span>DV01 (THB)</span><b id="fDv01">–</b></div>
@@ -304,27 +403,32 @@ tfoot td{font-weight:800;border-bottom:0}
 <div class="fig"><span>Bonds</span><b id="fN">–</b></div>
 </div>
 <div><h2>Scenarios</h2>
+<p class="desc" lang="th">กำไรหรือขาดทุนของทั้งพอร์ตในแต่ละสถานการณ์ แถวแรกคือค่าที่คุณกำหนดเองด้านซ้าย</p>
 <div class="scroll"><table class="left">
 <thead><tr><th>Scenario</th><th>Gain or loss (THB)</th><th>% of value</th><th>Estimate</th><th class="bar" style="text-align:center">Loss or gain</th></tr></thead>
 <tbody id="fScen"></tbody>
 </table></div>
 <p class="cap">Gain or loss reprices every payment. The estimate uses key rate durations and convexity only. Steepener and flattener move the two ends of the curve by 50 bp in opposite directions.</p></div>
 <div><h2>Where the rate risk sits</h2>
+<p class="desc" lang="th">พอร์ตเสี่ยงต่ออัตราดอกเบี้ยช่วงอายุใดมากที่สุด</p>
 <div class="chart" id="cPort" aria-label="Portfolio key rate DV01 by curve node"></div>
 <p class="cap">Key rate DV01 in THB: the fall in value when one zero-curve node rises 1 bp.</p></div>
 <div><h2>Holdings</h2>
+<p class="desc" lang="th">มูลค่า สัดส่วน และความเสี่ยงของ bond แต่ละตัว DV01 share คือสัดส่วนความเสี่ยงที่ตัวนั้นมีในพอร์ต</p>
 <div class="scroll"><table class="left">
 <thead><tr><th>Bond</th><th>Market value</th><th>Weight</th><th>Z-spread bp</th><th>Duration</th><th>DV01</th><th>DV01 share</th></tr></thead>
 <tbody id="fRows"></tbody>
 <tfoot id="fTot"></tfoot>
 </table></div></div>
 <div><h2>Gain or loss by bond (THB)</h2>
+<p class="desc" lang="th">แยกว่ากำไรหรือขาดทุนในแต่ละสถานการณ์มาจาก bond ตัวใด</p>
 <div class="scroll"><table class="left">
 <thead id="fMatHead"></thead>
 <tbody id="fMat"></tbody>
 </table></div></div>
 <div class="edit">
 <h2>Edit holdings</h2>
+<p class="desc" lang="th">แก้หรือเพิ่ม bond ได้ที่นี่ บรรทัดละหนึ่งตัว รายการนี้ใช้ในแท็บ Bond calculation ด้วย และจะกลับเป็นค่าเดิมเมื่อโหลดหน้าใหม่</p>
 <label for="holdings">One bond per line, in the same columns as data/synthetic_portfolio.csv</label>
 <textarea id="holdings" spellcheck="false" wrap="off">bond_id,face_value_thb,coupon_rate_decimal,maturity,frequency,day_count,clean_price_per_100
 SYNTH-GOV-27,50000000,0.0200,2027-09-15,2,ACT/365F,99.95
