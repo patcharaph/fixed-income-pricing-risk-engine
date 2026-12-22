@@ -62,7 +62,7 @@ uv run python demo_portfolio.py
 uv run python demo_portfolio.py --settlement 2027-01-29 --interpolation log-linear-df
 ```
 
-Or use all five parts in a browser, with charts (no server or install needed):
+Or use the browser page, with charts (no server or install needed). It opens on **Bond calculation**: pick a bond, type a yield or a price, and get the settlement amount:
 
 ```powershell
 start web\bond-calculator.html
@@ -83,7 +83,7 @@ start web\bond-calculator.html
 - `validation/quantlib_check.py`: optional benchmark against QuantLib (not a project dependency).
 - `validation/bond_check.xlsx`: Excel recalculation with live formulas, compared with Python; built by `validation/build_bond_check.py`.
 - `tests/`: automated regression/validation tests.
-- `web/bond-calculator.html`: interactive single-page calculator with tabs for P04.01–P04.05. Its `model` script is a hand-written port of the Python package; change both together. `tests/test_web_parity.py` compares them (needs Node.js, skipped without it).
+- `web/bond-calculator.html`: interactive single-page calculator with a Bond calculation tab and tabs for P04.01–P04.05. Yield to call/put and the T+2 weekday default exist only on this page. Its `model` script is a hand-written port of the Python package; change both together. `tests/test_web_parity.py` compares them (needs Node.js, skipped without it).
 - `docs/methodology.md`: financial assumptions, formulas, independent checking.
 - `docs/validation.md`: what was checked, against what, and known limitations.
 - `data/synthetic_bond.csv`: illustrative synthetic inputs; the demo uses the same values as defaults.
@@ -102,5 +102,5 @@ start web\bond-calculator.html
 ## Data and limitations
 
 All examples are synthetic and contain no TSFC or other confidential data. No live market data is used.
-Bonds are regular and non-callable. Coupon dates roll back from maturity with no business-day adjustment, holiday calendar, odd first/last coupon or ex-coupon period. Settlement is given as a date; there is no T+n rule.
+Bonds are regular and non-callable. Coupon dates roll back from maturity with no business-day adjustment, holiday calendar, odd first/last coupon or ex-coupon period. Settlement is given as a date; the package has no T+n rule.
 Yield is annual nominal, compounded at coupon frequency; fractional periods use actual days (street convention). No default, optionality, or transaction costs yet. The zero curve is a single curve with no extrapolation beyond its last node, smoothing or a credit model; the Z-spread is one constant that absorbs credit, liquidity and any other price difference. The YTM solver is numerical and intended for ordinary bond inputs. Not a production valuation or risk system.

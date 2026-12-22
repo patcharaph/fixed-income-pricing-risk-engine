@@ -28,6 +28,9 @@ DATED = [(s, m, f, dc)
          for s, m in ((SETTLE, "2031-03-15"), ("2027-01-31", "2030-08-31"), ("2028-02-29", "2029-08-30"), ("2026-03-15", "2031-03-15"))
          for f in (1, 2, 4, 12) for dc in DAY_COUNTS]
 
+# settlement, maturity, call date, frequency, day count: same cash flows as a bond maturing on the call date
+CALLS = [(SETTLE, "2033-06-17", "2029-06-17", 2, "ACT/365F"), (SETTLE, "2035-05-25", "2027-05-25", 1, "30/360")]
+
 JS = """
 const out = {}, put = (k, ...v) => { out[k] = v; };
 const risk = r => [r.price, r.macaulay, r.duration, r.convexity, r.dv01];
@@ -38,6 +41,10 @@ for (const [c, n, f, y] of IN.bonds) {
 for (const [s, m, f, dc] of IN.dated) {
   const a = FI.datedBond(100, 0.03, FI.parseDate(m), f, dc).at(FI.parseDate(s));
   put(`dated ${s} ${m} ${f} ${dc}`, a.accrued, FI.price(a.flows, f, 0.04), FI.solve(y => FI.price(a.flows, f, y), 95 + a.accrued, f));
+}
+for (const [s, m, call, f, dc] of IN.calls) {
+  const a = FI.redeemAt(FI.datedBond(100, 0.03, FI.parseDate(m), f, dc).at(FI.parseDate(s)), FI.parseDate(call), 100);
+  put(`call ${call} ${f}`, a.accrued, FI.price(a.flows, f, 0.04));
 }
 for (const method of IN.methods) {
   const c = FI.bootstrap(IN.par.map(([t, y, f]) => [FI.bond(100, y, t, f).flows, 100]), method);
@@ -67,6 +74,9 @@ def python_values():
     for s, m, f, dc in DATED:
         b, sd = DatedBond(100, 0.03, date.fromisoformat(m), f, dc), date.fromisoformat(s)
         out[f"dated {s} {m} {f} {dc}"] = [b.accrued_interest(sd), b.dirty_price(sd, 0.04), b.yield_from_clean(sd, 95)]
+    for s, _, call, f, dc in CALLS:
+        b, sd = DatedBond(100, 0.03, date.fromisoformat(call), f, dc), date.fromisoformat(s)
+        out[f"call {call} {f}"] = [b.accrued_interest(sd), b.dirty_price(sd, 0.04)]
     for method in INTERPOLATIONS:
         c = bootstrap([(Bond(100, y, t, f).cashflows(), 100) for t, y, f in PAR], method)
         out[f"curve {method}"] = [*c.zeros, c.zero(0.25), c.df(4), c.forward(3.5, 6)]
@@ -87,7 +97,7 @@ class WebParityTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node.js is not installed")
     def test_same_numbers(self):
         model = re.search(r'<script id="model">(.*?)</script>', HTML, re.S).group(1)
-        inputs = {"bonds": BONDS, "dated": DATED, "methods": INTERPOLATIONS, "par": PAR, "settle": SETTLE,
+        inputs = {"bonds": BONDS, "dated": DATED, "calls": CALLS, "methods": INTERPOLATIONS, "par": PAR, "settle": SETTLE,
                   "portfolio": PORTFOLIO.read_text(encoding="utf-8")}
         run = subprocess.run(["node", "-"], input=f"{model}\nconst IN = {json.dumps(inputs)};\n{JS}",
                              capture_output=True, encoding="utf-8")

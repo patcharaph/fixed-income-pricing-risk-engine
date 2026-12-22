@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fixed income calculator</title>
-<meta name="claude:search" content="A calculator for fixed-rate bonds in five tabs. Price from yield or yield from price; accrued interest with clean and dirty price on a settlement date; a zero curve bootstrapped from par yields; risk: duration, DV01, convexity, key rate durations and Z-spread; and a portfolio with curve and spread scenarios. Also called a bond pricer, YTM calculator or bond risk calculator.">
+<meta name="claude:search" content="A calculator for fixed-rate bonds in six tabs. Pick a bond and get price, yield and settlement amount. Price from yield or yield from price; accrued interest with clean and dirty price on a settlement date; a zero curve bootstrapped from par yields; risk: duration, DV01, convexity, key rate durations and Z-spread; and a portfolio with curve and spread scenarios. Also called a bond pricer, YTM calculator or bond risk calculator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -41,7 +41,7 @@ legend+*{clear:both}
 .presets{display:flex;flex-wrap:wrap;gap:8px}
 .presets button{font:inherit;font-size:14px;min-height:44px;padding:0 12px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:22px;cursor:pointer}
 .panel{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;align-content:start}
-.stale .panel>:not(.edit){opacity:.4}
+.stale .panel:not(#cHistory)>:not(.edit){opacity:.4}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;border-top:4px solid var(--ink);padding-top:14px}
 .fig span{display:block;font-size:14px;color:var(--mute)}
 .fig b{display:block;font-size:24px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -76,6 +76,24 @@ textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .pnl::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1px solid var(--mute)}
 .pnl i{position:absolute;top:0}
 tfoot td{font-weight:800;border-bottom:0}
+#p-calc{--ok:light-dark(#5b8c00,#a3cf3c);--rule:light-dark(#8a8f80,#7d8272)}
+#p-calc form{background:light-dark(#fffffa,#22231c);border:1px solid light-dark(#d5dfb4,#454b33);gap:16px}
+#p-calc label{color:var(--mute);font-size:13px}
+#p-calc input,#p-calc select{background:transparent;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:4px 2px;font-weight:600}
+#p-calc option{background:var(--card);color:var(--ink)}
+#p-calc select:disabled{opacity:.5}
+#p-calc .pct{position:relative;display:block}
+#p-calc .pct input{padding-right:26px}
+#p-calc .pct::after{content:"%";position:absolute;right:4px;top:10px;color:var(--mute);font-size:16px}
+#p-calc .fig.key b{color:var(--ok)}
+#p-calc .figs{border-top-color:var(--ok)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:end}
+.sub2{display:grid;grid-template-columns:1fr 1fr;border-bottom:2px solid var(--rule)}
+.sub2 button{font:inherit;font-weight:600;min-height:44px;padding:0;border:0;border-bottom:4px solid transparent;margin-bottom:-2px;background:transparent;color:var(--mute);cursor:pointer}
+.sub2 button[aria-selected=true]{color:var(--ok);border-bottom-color:var(--ok)}
+#cHistory table{font-size:13px}#cHistory th{font-size:13px}#cHistory :is(th,td){padding-inline:6px}
+.save{font:inherit;font-weight:600;min-height:44px;border:1px solid var(--ink);border-radius:6px;background:transparent;color:var(--ink);cursor:pointer}
+.save:disabled{opacity:.4;cursor:default}
 .note{font-size:14px;color:var(--mute);max-width:80ch}
 @media(max-width:600px){td.bar,th.bar{display:none}th,td{padding:8px 6px}}
 </style>
@@ -84,13 +102,66 @@ tfoot td{font-weight:800;border-bottom:0}
 <section class="band">
 <div class="wrap">
 <h1>Fixed income calculator</h1>
-<p class="sub">Fixed-rate bonds: price, settlement, zero curve, risk and portfolio. The first four tabs share one bond; Portfolio has its own list. All starting figures are synthetic.</p>
+<p class="sub">Fixed-rate bonds: price, settlement, zero curve, risk and portfolio. Bond calculation prices a bond from the Portfolio list; the next four tabs share one bond that you describe. All starting figures are synthetic.</p>
 <div class="tabs" role="tablist" aria-label="Calculators">
+<button type="button" role="tab" id="t-calc" aria-controls="p-calc">Bond calculation</button>
 <button type="button" role="tab" id="t-price" aria-controls="p-price">Price and yield</button>
 <button type="button" role="tab" id="t-settle" aria-controls="p-settle">Settlement</button>
 <button type="button" role="tab" id="t-curve" aria-controls="p-curve">Zero curve</button>
 <button type="button" role="tab" id="t-risk" aria-controls="p-risk">Risk</button>
 <button type="button" role="tab" id="t-portfolio" aria-controls="p-portfolio">Portfolio</button>
+</div>
+
+<div class="grid" id="p-calc" role="tabpanel" aria-labelledby="t-calc">
+<form id="cf" novalidate>
+<div class="sub2" role="tablist" aria-label="Bond calculation">
+<button type="button" role="tab" id="cTabCalc" aria-controls="cResult" aria-selected="true">Calculation</button>
+<button type="button" role="tab" id="cTabHist" aria-controls="cHistory" aria-selected="false">History</button>
+</div>
+<p class="err" id="cErr" role="alert"></p>
+<label>Select bond<select id="cBond"></select></label>
+<label>Settlement date<input id="cSettleDate" type="date"></label>
+<label>Trade date / ref. date<input id="cTrade" type="datetime-local"></label>
+<div class="pair">
+<label>Yield<span class="pct"><input id="cYield" type="number" inputmode="decimal" step="any" placeholder="Yield"></span></label>
+<label>Type of yield<select id="cYType"><option value="YTM">YTM</option><option value="YTC">Yield to call/put</option></select></label>
+</div>
+<div class="pair">
+<label>Price<span class="pct"><input id="cPx" type="number" inputmode="decimal" step="any" placeholder="Price"></span></label>
+<label>Type of price<select id="cPType"><option value="clean">Clean</option><option value="dirty">Dirty</option></select></label>
+</div>
+<label>Call/put date<select id="cCall" disabled></select></label>
+<label>No. of units (1,000 THB face each)<input id="cUnits" type="number" inputmode="numeric" min="1" step="1" value="1"></label>
+<button type="button" class="save" id="cSave">Save to history</button>
+</form>
+<div>
+<div class="panel" id="cResult" role="tabpanel" aria-labelledby="cTabCalc">
+<div class="figs">
+<div class="fig key"><span>Settlement amount (THB)</span><b id="cAmt">–</b></div>
+<div class="fig"><span id="cYName">Yield to maturity</span><b id="cY">–</b></div>
+<div class="fig"><span>Clean price (%)</span><b id="cClean">–</b></div>
+<div class="fig"><span>Accrued interest (%)</span><b id="cAi">–</b></div>
+<div class="fig"><span>Dirty price (%)</span><b id="cDirty">–</b></div>
+<div class="fig"><span>Modified duration</span><b id="cDur">–</b></div>
+</div>
+<div class="scroll"><table class="left"><thead><tr><th>Bond details</th><th></th></tr></thead><tbody id="cInfo"></tbody></table></div>
+<div><h2>Payments after settlement (THB)</h2>
+<div class="scroll"><table class="left">
+<thead><tr><th>Date</th><th>Cash flow</th><th>Discount factor</th><th>Present value</th></tr></thead>
+<tbody id="cRows"></tbody>
+</table></div></div>
+<p class="note">Type a yield to get the price, or a price to get the yield. Prices are % of face value. A new trade date sets settlement two weekdays later (T+2); public holidays are not known, so check the date. Yield to call/put assumes repayment at 100% on the coupon date chosen. The bonds are synthetic; edit them in the Portfolio tab.</p>
+</div>
+<div class="panel" id="cHistory" role="tabpanel" aria-labelledby="cTabHist" hidden>
+<div><h2>Saved calculations</h2>
+<div class="scroll"><table class="left">
+<thead><tr><th>Bond</th><th>Trade</th><th>Settlement</th><th>Yield</th><th>Clean %</th><th>Dirty %</th><th>Units</th><th>Amount (THB)</th></tr></thead>
+<tbody id="cHist"></tbody>
+</table></div></div>
+<p class="note">The last 50 are kept in this browser only.</p>
+<div class="presets"><button type="button" id="cClear">Clear history</button></div>
+</div>
+</div>
 </div>
 
 <div class="grid" id="main">
@@ -419,7 +490,8 @@ const FI = (() => {
   const zSpread = (flows, curve, p) => solve(s => curve.shift(s).pv(flows), p, 1);
 
   const COLUMNS = 'bond_id,face_value_thb,coupon_rate_decimal,maturity,frequency,day_count,clean_price_per_100';
-  function readPortfolio(text, settlement) {
+  // One record per line, before any settlement date is applied.
+  function parseHoldings(text) {
     const lines = text.split(/\r?\n/).map(x => x.trim()).filter(x => x && x.replace(/\s/g, '') !== COLUMNS);
     if (!lines.length) throw Error('Portfolio is empty.');
     return lines.map((line, i) => {
@@ -429,10 +501,31 @@ const FI = (() => {
         if (![f, c, clean].every(x => Number.isFinite(+x))) throw Error('Face, coupon and price must be numbers.');
         if (![1, 2, 4, 12].includes(+fr)) throw Error('Frequency must be 1, 2, 4 or 12.');
         if (!DAY_COUNTS.includes(dc)) throw Error(`Day count must be one of ${DAY_COUNTS.join(', ')}.`);
-        const at = datedBond(+f, +c, parseDate(maturity), +fr, dc).at(settlement);
-        return {name, flows: at.dated, price: +clean * +f / 100 + at.accrued};
+        checkTerms(+f, +c);
+        return {name, face: +f, rate: +c, maturity: parseDate(maturity), freq: +fr, dc, clean: +clean};
       } catch (e) { throw Error(`Holding ${i + 1}: ${e.message}`); }
     });
+  }
+  function readPortfolio(text, settlement) {
+    return parseHoldings(text).map((h, i) => {
+      try {
+        const at = datedBond(h.face, h.rate, h.maturity, h.freq, h.dc).at(settlement);
+        return {name: h.name, flows: at.dated, price: h.clean * h.face / 100 + at.accrued};
+      } catch (e) { throw Error(`Holding ${i + 1}: ${e.message}`); }
+    });
+  }
+  // Page only, not in the Python package: a datedBond(...).at(...) result cut at an
+  // earlier coupon date, with face repaid at par on that date.
+  function redeemAt(at, date, face) {
+    const i = at.next.indexOf(date);
+    if (i < 0 || i === at.next.length - 1) throw Error('Call/put date must be a coupon date before maturity.');
+    const cut = flows => flows.slice(0, i + 1).map(([t, a], k) => [t, k === i ? a + face : a]);
+    return {...at, next: at.next.slice(0, i + 1), flows: cut(at.flows), dated: cut(at.dated)};
+  }
+  // n weekdays after day d; no public holidays. Day 0 (1970-01-01) was a Thursday.
+  function addWeekdays(d, n) {
+    while (n > 0) { d++; if (![0, 6].includes((d + 4) % 7)) n--; }
+    return d;
   }
   function holdingRisk(h, curve) {
     try {
@@ -458,7 +551,7 @@ const FI = (() => {
     return h.risk.change(sum(h.keyRates.map(([, d], i) => d * mv[i])) / h.risk.duration + sc[3]);
   }
 
-  return {readPortfolio, holdingRisk, portfolioRisk, SCENARIOS, scenarioPnl, scenarioEstimate,
+  return {parseHoldings, redeemAt, addWeekdays, readPortfolio, holdingRisk, portfolioRisk, SCENARIOS, scenarioPnl, scenarioEstimate,
     bond, price, solve, parseDate, isoDate, datedBond, zeroCurve, bootstrap, yieldRisk, curveRisk, keyRates, zSpread};
 })();
 </script>
@@ -470,8 +563,8 @@ const pct = (x, d = 4) => nf(100 * x, d) + '%';
 const esc = x => x.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const signed = (x, d = 0) => (x > 0 ? '+' : '') + nf(x, d);
 const TENORS = [0.5, 1, 2, 3, 5, 7, 10], PAR = [2, 2.1, 2.3, 2.5, 2.8, 3, 3.2];
-const TABS = ['price', 'settle', 'curve', 'risk', 'portfolio'];
-let mode = 'price', tab = 'price', solved = null;
+const TABS = ['calc', 'price', 'settle', 'curve', 'risk', 'portfolio'];
+let mode = 'price', tab = 'calc', solved = null;
 
 $('pars').innerHTML = TENORS.map((t, i) =>
   `<label>${t}y<input id="par${i}" type="number" inputmode="decimal" step="0.1" value="${PAR[i]}"></label>`).join('');
@@ -611,7 +704,83 @@ function yieldGrid(y, fr) {
   return Array.from({length: 81}, (_, i) => a + (z - a) * i / 80);
 }
 
+/* ---------- bond calculation ---------- */
+// calc.by is the field typed last; calc.val is its exact value, so the other field is never fed back rounded.
+const UNIT = 1000, HKEY = 'bond-calculation-history';
+const calc = {by: 'price', val: null, bond: null, out: null};
+let hist = [];
+try { hist = JSON.parse(localStorage.getItem(HKEY)) || []; } catch {}
+
+function setTradeNow() {
+  const n = new Date();
+  $('cTrade').value = new Date(n - n.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+  settleFromTrade();
+}
+function settleFromTrade() {
+  const v = $('cTrade').value;
+  if (v) $('cSettleDate').value = FI.isoDate(FI.addWeekdays(FI.parseDate(v.slice(0, 10)), 2));
+}
+function fillSelect(id, options) { // [value, text]; keeps the choice when it still exists
+  const el = $(id), old = el.value, html = options.map(([v, t]) => `<option value="${esc(String(v))}">${esc(t)}</option>`).join('');
+  if (el.dataset.html === html) return;
+  el.innerHTML = el.dataset.html = html;
+  if (options.some(([v]) => String(v) === old)) el.value = old;
+}
+function drawHistory() {
+  $('cHist').innerHTML = hist.map(h => `<tr>${[h.bond, h.trade, h.settle, h.yield, h.clean, h.dirty, h.units, h.amount].map(v => `<td>${esc(String(v))}</td>`).join('')}</tr>`).join('')
+    || '<tr><td colspan="8">Nothing saved yet.</td></tr>';
+  $('cClear').disabled = !hist.length;
+}
+function storeHistory() { try { localStorage.setItem(HKEY, JSON.stringify(hist)); } catch {} drawHistory(); }
+function calcView(history) {
+  $('cResult').hidden = history;
+  $('cHistory').hidden = !history;
+  $('cTabCalc').setAttribute('aria-selected', !history);
+  $('cTabHist').setAttribute('aria-selected', history);
+}
+
 const render = {
+  calc() {
+    calc.out = null;
+    $('cSave').disabled = true;
+    const list = FI.parseHoldings($('holdings').value);
+    fillSelect('cBond', list.map((h, i) => [i, h.name]));
+    const h = list[+$('cBond').value], key = JSON.stringify(h);
+    if (calc.bond !== key) { Object.assign(calc, {bond: key, by: 'price', val: h.clean}); $('cPType').value = 'clean'; }
+    if (!$('cTrade').value || !$('cSettleDate').value) throw Error('Enter both dates.');
+    const s = FI.parseDate($('cSettleDate').value);
+    if (s < FI.parseDate($('cTrade').value.slice(0, 10))) throw Error('Settlement cannot be before the trade date.');
+    let at = FI.datedBond(100, h.rate, h.maturity, h.freq, h.dc).at(s);
+    const toCall = $('cYType').value === 'YTC', dirtyIn = $('cPType').value === 'dirty';
+    fillSelect('cCall', at.next.slice(0, -1).map(d => [d, FI.isoDate(d)]));
+    $('cCall').disabled = !toCall;
+    if (toCall) at = FI.redeemAt(at, +$('cCall').value, 100);
+    const units = num('cUnits', 'the number of units');
+    if (!Number.isInteger(units) || units < 1) throw Error('Units must be a whole number of at least 1.');
+    if (calc.val === null) throw Error(`Enter a ${calc.by}.`);
+    const y = calc.by === 'yield' ? calc.val / 100
+      : FI.solve(r => FI.price(at.flows, h.freq, r), calc.val + (dirtyIn ? 0 : at.accrued), h.freq);
+    const r = FI.yieldRisk(at.flows, h.freq, y), dirty = r.price, clean = dirty - at.accrued, scale = units * UNIT / 100;
+    if (calc.by === 'yield') $('cPx').value = +(dirtyIn ? dirty : clean).toFixed(6);
+    else { $('cYield').value = +(100 * y).toFixed(6); if (document.activeElement !== $('cPx')) $('cPx').value = +calc.val.toFixed(6); }
+    $('cAmt').textContent = nf(dirty * scale);
+    $('cYName').textContent = toCall ? 'Yield to call/put' : 'Yield to maturity';
+    $('cY').textContent = pct(y, 6);
+    $('cClean').textContent = nf(clean, 6);
+    $('cAi').textContent = nf(at.accrued, 6);
+    $('cDirty').textContent = nf(dirty, 6);
+    $('cDur').textContent = nf(r.duration, 4);
+    $('cInfo').innerHTML = [['Coupon', pct(h.rate)], ['Payments a year', h.freq], ['Maturity', FI.isoDate(h.maturity)], ['Day count', h.dc],
+      ['Last coupon date', FI.isoDate(at.prev)], ['Next coupon date', FI.isoDate(at.next[0])], ['Days accrued', at.days],
+      ['Face value (THB)', nf(units * UNIT, 0)], ['Clean amount (THB)', nf(clean * scale)], ['Accrued interest (THB)', nf(at.accrued * scale)],
+      ['DV01 (THB)', nf(r.dv01 * scale, 4)], ['Convexity', nf(r.convexity, 4)]].map(([n, v]) => `<tr><td>${n}</td><td>${v}</td></tr>`).join('');
+    $('cRows').innerHTML = at.next.map((d, i) => { const [t, a] = at.flows[i], df = FI.price([[t, 1]], h.freq, y);
+      return `<tr><td>${FI.isoDate(d)}</td><td>${nf(a * scale)}</td><td>${df.toFixed(6)}</td><td>${nf(a * df * scale)}</td></tr>`; }).join('');
+    calc.out = {clean, dirty, row: {bond: h.name, trade: $('cTrade').value.replace('T', ' '), settle: $('cSettleDate').value,
+      yield: `${pct(y, 6)} ${toCall ? 'to ' + FI.isoDate(+$('cCall').value) : 'YTM'}`, clean: nf(clean, 6), dirty: nf(dirty, 6), units: nf(units, 0), amount: nf(dirty * scale)}};
+    $('cSave').disabled = false;
+  },
+
   price() {
     const b = readBond(), y = readYield(b.flows, b.freq), p = FI.price(b.flows, b.freq, y);
     solved = {y, p};
@@ -740,14 +909,11 @@ const render = {
 };
 
 function run() {
-  try {
-    render[tab]();
-    $('err').textContent = $('fErr').textContent = '';
-    $('main').classList.remove('stale');
-  } catch (e) {
-    $('err').textContent = $('fErr').textContent = e.message;
-    $('main').classList.add('stale');
-  }
+  const box = $(tab === 'calc' ? 'p-calc' : 'main');
+  let msg = '';
+  try { render[tab](); } catch (e) { msg = e.message; }
+  $('err').textContent = $('fErr').textContent = $('cErr').textContent = msg;
+  box.classList.toggle('stale', !!msg);
 }
 function layout() {
   document.querySelectorAll('[data-tabs]').forEach(e => { e.hidden = !e.dataset.tabs.split(' ').includes(tab); });
@@ -755,6 +921,7 @@ function layout() {
   $('mPrice').setAttribute('aria-pressed', mode === 'price');
   $('mYield').setAttribute('aria-pressed', mode === 'yield');
   $('mktName').textContent = tab === 'settle' ? 'Clean price (THB, total)' : 'Market price (THB, total)';
+  $('main').hidden = tab === 'calc';
   TABS.forEach(t => {
     $('p-' + t).hidden = t !== tab;
     $('t-' + t).setAttribute('aria-selected', t === tab);
@@ -763,7 +930,7 @@ function layout() {
 }
 function setTab(t) { tab = t; layout(); run(); }
 function setMode(m) {
-  if (solved && m !== mode) { if (m === 'yield') $('mkt').value = +solved.p.toFixed(2); else $('ytm').value = +(100 * solved.y).toFixed(6); }
+  if (solved && m !== mode) { if (m === 'yield') $('mkt').value = +solved.p.toPrecision(12); else $('ytm').value = +(100 * solved.y).toFixed(8); }
   mode = m;
   layout();
   run();
@@ -779,6 +946,21 @@ TABS.forEach((t, i) => {
 $('mPrice').addEventListener('click', () => setMode('price'));
 $('mYield').addEventListener('click', () => setMode('yield'));
 $('f').addEventListener('input', run);
+$('cf').addEventListener('submit', e => e.preventDefault());
+$('cf').addEventListener('input', e => {
+  const id = e.target.id;
+  if (id === 'cYield' || id === 'cPx') Object.assign(calc, {by: id === 'cPx' ? 'price' : 'yield', val: e.target.value === '' ? null : +e.target.value});
+  // Same trade, quoted the other way: keep the yield and convert the typed price.
+  if (id === 'cPType' && calc.by === 'price' && calc.out) calc.val = calc.out[e.target.value];
+  if (id === 'cTrade') settleFromTrade();
+  run();
+});
+$('cTabCalc').addEventListener('click', () => calcView(false));
+$('cTabHist').addEventListener('click', () => calcView(true));
+$('cSave').addEventListener('click', () => { if (calc.out) { hist = [calc.out.row, ...hist].slice(0, 50); storeHistory(); calcView(true); } });
+$('cClear').addEventListener('click', () => { hist = []; storeHistory(); });
+setTradeNow();
+drawHistory();
 $('holdings').addEventListener('input', run);
 $('holdingsReset').addEventListener('click', () => { $('holdings').value = $('holdings').defaultValue; run(); });
 $('f').addEventListener('submit', e => e.preventDefault());
@@ -792,7 +974,7 @@ document.querySelectorAll('[data-c]').forEach(btn => btn.addEventListener('click
   run();
 }));
 addEventListener('hashchange', () => { const t = location.hash.slice(1); if (TABS.includes(t)) setTab(t); });
-setTab(TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'price');
+setTab(TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'calc');
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
